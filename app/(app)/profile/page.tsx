@@ -1,0 +1,192 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { LogOut, Phone, Mail, User, KeyRound, ChevronRight, Loader2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { useUser } from "@/components/user-store";
+import { PinInput } from "@/components/pin-input";
+
+type ChangePinStep = "idle" | "current" | "new" | "confirm";
+
+export default function ProfilePage() {
+  const router = useRouter();
+  const user = useUser();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [pinStep, setPinStep] = useState<ChangePinStep>("idle");
+  const [newPin, setNewPin] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [pinLoading, setPinLoading] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    await fetch("/api/auth/logout", { method: "POST" });
+    localStorage.removeItem("userId");
+    router.push("/login");
+    router.refresh();
+  };
+
+  const handleCurrentPin = async (pin: string) => {
+    setPinLoading(true);
+    setPinError("");
+    const userId = localStorage.getItem("userId");
+    if (!userId) {
+      setPinError("Ошибка идентификации");
+      setPinLoading(false);
+      return;
+    }
+    const res = await fetch("/api/auth/pin-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, pin }),
+    });
+    setPinLoading(false);
+    if (res.ok) {
+      setPinStep("new");
+    } else {
+      setPinError("Неверный текущий PIN-код");
+    }
+  };
+
+  const handleNewPin = (pin: string) => {
+    setNewPin(pin);
+    setPinStep("confirm");
+  };
+
+  const handleConfirmPin = async (pin: string) => {
+    if (pin !== newPin) {
+      setPinError("PIN-коды не совпадают");
+      setPinStep("new");
+      setNewPin("");
+      return;
+    }
+    setPinLoading(true);
+    const res = await fetch("/api/auth/setup-pin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin }),
+    });
+    setPinLoading(false);
+    if (res.ok) {
+      setPinStep("idle");
+      setPinError("");
+      alert("PIN-код успешно изменён");
+    } else {
+      setPinError("Ошибка при сохранении PIN-кода");
+      setPinStep("new");
+    }
+  };
+
+  if (pinStep !== "idle") {
+    return (
+      <div className="p-4 pt-6">
+        <button
+          onClick={() => { setPinStep("idle"); setPinError(""); setNewPin(""); }}
+          className="text-sm text-muted-foreground mb-6 hover:text-foreground"
+        >
+          ← Назад
+        </button>
+        <div className="flex flex-col items-center gap-6">
+          <h2 className="text-xl font-bold">Смена PIN-кода</h2>
+          <p className="text-sm text-muted-foreground text-center">
+            {pinStep === "current" && "Введите текущий PIN-код"}
+            {pinStep === "new" && "Введите новый PIN-код"}
+            {pinStep === "confirm" && "Повторите новый PIN-код"}
+          </p>
+          <PinInput
+            key={pinStep}
+            onComplete={
+              pinStep === "current"
+                ? handleCurrentPin
+                : pinStep === "new"
+                  ? handleNewPin
+                  : handleConfirmPin
+            }
+            disabled={pinLoading}
+            error={!!pinError}
+          />
+          {pinLoading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
+          {pinError && (
+            <p className="text-destructive text-sm text-center">{pinError}</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 pt-6">
+      <h1 className="text-2xl font-bold mb-6">Профиль</h1>
+
+      {/* User info */}
+      <Card className="mb-4 py-0">
+        <CardContent className="p-0">
+          <div className="flex items-center gap-3 p-4">
+            <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
+              <User className="h-6 w-6 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{user.name ?? "Клиент Белгосстрах"}</p>
+              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+            </div>
+          </div>
+
+          <Separator />
+
+          <div className="divide-y divide-border">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">Электронная почта</p>
+                <p className="text-sm truncate">{user.email}</p>
+              </div>
+            </div>
+
+            {user.phone && (
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Телефон</p>
+                  <p className="text-sm truncate">{user.phone}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Actions */}
+      <Card className="mb-4 py-0">
+        <CardContent className="p-0">
+          <button
+            onClick={() => { setPinStep("current"); setPinError(""); }}
+            className="flex items-center gap-3 px-4 py-3.5 w-full hover:bg-muted/50 transition-colors"
+          >
+            <KeyRound className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm flex-1 text-left">Изменить PIN-код</span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </CardContent>
+      </Card>
+
+      {/* Logout */}
+      <Button
+        variant="destructive"
+        className="w-full"
+        onClick={handleLogout}
+        disabled={loggingOut}
+      >
+        {loggingOut ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <>
+            <LogOut className="h-4 w-4 mr-2" />
+            Выйти из аккаунта
+          </>
+        )}
+      </Button>
+    </div>
+  );
+}

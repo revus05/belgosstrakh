@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  pin       String?
+  pinSet    Boolean  @default(false)
+  name      String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  policies  Policy[]
+}
+
+model Policy {
+  id          String       @id @default(cuid())
+  number      String       @unique
+  name        String
+  type        PolicyType
+  description String?
+  price       Decimal      @db.Decimal(10, 2)
+  currency    String       @default("BYN")
+  startDate   DateTime
+  endDate     DateTime
+  status      PolicyStatus @default(ACTIVE)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime     @default(now())
+}
+
+model Branch {
+  id        String  @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  region    String?
+  phone     String?
+  email     String?
+  lat       Float
+  lng       Float
+  workHours String?
+  isMain    Boolean @default(false)
+}
+
+enum PolicyType {
+  OSAGO
+  KASKO
+  LIFE
+  MEDICAL
+  PROPERTY
+  TRAVEL
+  ACCIDENT
+}
+
+enum PolicyStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PENDING
+}

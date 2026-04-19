@@ -30,7 +30,7 @@ pnpm-debug.log*
 
 # env files
 .env*.local
-.env
+.env.local
 
 # typescript
 *.tsbuildinfo
@@ -41,3 +41,5 @@ next-env.d.ts
 
 # ai
 .claude
+
+lib/generated
