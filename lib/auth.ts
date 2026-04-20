@@ -69,3 +69,11 @@ export const COOKIE_OPTIONS = {
   maxAge: 60 * 60 * 24 * 7, // 7 days
   path: "/",
 };
+
+// Session cookie: no maxAge → expires when browser is closed
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};

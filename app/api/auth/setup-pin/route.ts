@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { verifyJwt, hashPassword, signJwt, COOKIE_OPTIONS } from "@/lib/auth";
+import { verifyJwt, hashPassword, signJwt, COOKIE_OPTIONS, SESSION_COOKIE_OPTIONS } from "@/lib/auth";
 import { pinSchema } from "@/lib/validation";
 import { ZodError } from "zod";
 
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({ ok: true, userId: payload.userId });
     response.cookies.set("token", newToken, COOKIE_OPTIONS);
+    response.cookies.set("session", "1", SESSION_COOKIE_OPTIONS);
     return response;
   } catch (error) {
     if (error instanceof ZodError) {

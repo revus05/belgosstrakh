@@ -9,6 +9,7 @@ import { verifyJwt } from "./lib/auth";
 const PROTECTED_PATHS = ["/policies", "/branches", "/about", "/profile"];
 const AUTH_ONLY_PATHS = ["/login", "/register"];
 const SETUP_PIN_PATH = "/setup-pin";
+const SESSION_PIN_PATH = "/session-pin";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
@@ -24,13 +25,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const token = request.cookies.get("token")?.value;
   const payload = token ? await verifyJwt(token) : null;
+  const hasSession = !!request.cookies.get("session")?.value;
 
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   const isAuthOnly = AUTH_ONLY_PATHS.some((p) => pathname.startsWith(p));
   const isSetupPin = pathname.startsWith(SETUP_PIN_PATH);
+  const isSessionPin = pathname.startsWith(SESSION_PIN_PATH);
 
   if (!payload) {
-    if (isProtected || isSetupPin) {
+    if (isProtected || isSetupPin || isSessionPin) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
     return NextResponse.next();
@@ -39,11 +42,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (!payload.pinSet) {
     if (isProtected) return NextResponse.redirect(new URL("/setup-pin", request.url));
     if (isAuthOnly) return NextResponse.redirect(new URL("/setup-pin", request.url));
-    return NextResponse.next(); // allow /setup-pin itself
+    return NextResponse.next(); // allow /setup-pin
   }
 
-  // Fully authenticated
-  if (isAuthOnly || isSetupPin) {
+  if (!hasSession) {
+    // JWT valid + PIN configured, but session not verified
+    if (isProtected) return NextResponse.redirect(new URL("/session-pin", request.url));
+    if (isAuthOnly || isSetupPin) return NextResponse.redirect(new URL("/session-pin", request.url));
+    return NextResponse.next(); // allow /session-pin
+  }
+
+  // Fully authenticated with active session
+  if (isAuthOnly || isSetupPin || isSessionPin) {
     return NextResponse.redirect(new URL("/policies", request.url));
   }
   return NextResponse.next();

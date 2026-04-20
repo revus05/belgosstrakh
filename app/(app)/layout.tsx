@@ -15,6 +15,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!payload) redirect("/login");
   if (!payload.pinSet) redirect("/setup-pin");
 
+  const session = cookieStore.get("session")?.value;
+  if (!session) redirect("/session-pin");
+
   const user = await getUserFromToken(token);
   if (!user) redirect("/login");
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { comparePassword, signJwt, COOKIE_OPTIONS } from "@/lib/auth";
+import { comparePassword, signJwt, COOKIE_OPTIONS, SESSION_COOKIE_OPTIONS } from "@/lib/auth";
 import { pinLoginSchema } from "@/lib/validation";
 import { ZodError } from "zod";
 
@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({ ok: true });
     response.cookies.set("token", token, COOKIE_OPTIONS);
+    response.cookies.set("session", "1", SESSION_COOKIE_OPTIONS);
     return response;
   } catch (error) {
     if (error instanceof ZodError) {

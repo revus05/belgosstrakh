@@ -4,6 +4,7 @@ import { verifyJwt, parseCookies } from "./auth";
 const PROTECTED_PATHS = ["/policies", "/branches", "/about", "/profile"];
 const AUTH_ONLY_PATHS = ["/login", "/register"];
 const SETUP_PIN_PATH = "/setup-pin";
+const SESSION_PIN_PATH = "/session-pin";
 
 function redirect(res: ServerResponse, location: string): false {
   res.writeHead(302, { Location: location });
@@ -31,25 +32,34 @@ export async function authGuard(
   const cookies = parseCookies(req.headers.cookie);
   const token = cookies["token"];
   const payload = token ? await verifyJwt(token) : null;
+  const hasSession = !!cookies["session"];
 
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   const isAuthOnly = AUTH_ONLY_PATHS.some((p) => pathname.startsWith(p));
   const isSetupPin = pathname.startsWith(SETUP_PIN_PATH);
+  const isSessionPin = pathname.startsWith(SESSION_PIN_PATH);
 
   if (!payload) {
     // Not authenticated
-    if (isProtected || isSetupPin) return redirect(res, "/login");
+    if (isProtected || isSetupPin || isSessionPin) return redirect(res, "/login");
     return true;
   }
 
   if (!payload.pinSet) {
-    // Authenticated but no PIN
+    // Authenticated but PIN not configured yet
     if (isProtected) return redirect(res, "/setup-pin");
     if (isAuthOnly) return redirect(res, "/setup-pin");
-    return true; // allow /setup-pin
+    return true; // allow /setup-pin and /session-pin (shouldn't happen, but safe)
   }
 
-  // Fully authenticated
-  if (isAuthOnly || isSetupPin) return redirect(res, "/policies");
+  if (!hasSession) {
+    // JWT valid + PIN configured, but session not verified for this browser session
+    if (isProtected) return redirect(res, "/session-pin");
+    if (isAuthOnly || isSetupPin) return redirect(res, "/session-pin");
+    return true; // allow /session-pin
+  }
+
+  // Fully authenticated with active session
+  if (isAuthOnly || isSetupPin || isSessionPin) return redirect(res, "/policies");
   return true;
 }
