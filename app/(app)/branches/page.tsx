@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { Phone, MapPin } from "lucide-react";
 import type { BranchMapData } from "@/components/branch-map";
 import { BranchMapWrapper } from "@/components/branch-map-wrapper";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata = { title: "Отделения — Белгосстрах" };
 
@@ -29,9 +30,8 @@ export default async function BranchesPage() {
 
   return (
     <div className="flex flex-col h-screen">
-      <div className="px-4 pt-6 pb-2 shrink-0">
-        <h1 className="text-2xl font-bold">Отделения</h1>
-        <p className="text-muted-foreground text-sm">{branches.length} отделений по Беларуси</p>
+      <div className="shrink-0">
+        <PageHeader title="Отделения" subtitle={`${branches.length} отделений по Беларуси`} />
       </div>
 
       {/* Map */}

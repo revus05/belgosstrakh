@@ -8,6 +8,7 @@ export type UserData = {
   name: string | null;
   phone: string | null;
   pinSet: boolean;
+  avatarUrl: string | null;
 };
 
 const UserContext = createContext<UserData | null>(null);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Phone, Mail, User, KeyRound, ChevronRight, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { LogOut, Phone, Mail, User, KeyRound, ChevronRight, Loader2, Camera } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -19,6 +21,10 @@ export default function ProfilePage() {
   const [newPin, setNewPin] = useState("");
   const [pinError, setPinError] = useState("");
   const [pinLoading, setPinLoading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(user.avatarUrl ?? null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -26,6 +32,29 @@ export default function ProfilePage() {
     localStorage.removeItem("userId");
     router.push("/login");
     router.refresh();
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAvatar(true);
+    setAvatarError("");
+    const formData = new FormData();
+    formData.append("file", file);
+    try {
+      const res = await fetch("/api/profile/avatar", { method: "POST", body: formData });
+      const body = await res.json();
+      if (!res.ok) {
+        setAvatarError(body.error ?? "Ошибка загрузки");
+      } else {
+        setAvatarUrl(body.avatarUrl);
+      }
+    } catch {
+      setAvatarError("Сетевая ошибка");
+    } finally {
+      setUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handleCurrentPin = async (pin: string) => {
@@ -83,7 +112,11 @@ export default function ProfilePage() {
     return (
       <div className="p-4 pt-6">
         <button
-          onClick={() => { setPinStep("idle"); setPinError(""); setNewPin(""); }}
+          onClick={() => {
+            setPinStep("idle");
+            setPinError("");
+            setNewPin("");
+          }}
           className="text-sm text-muted-foreground mb-6 hover:text-foreground"
         >
           ← Назад
@@ -117,76 +150,115 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="p-4 pt-6">
-      <h1 className="text-2xl font-bold mb-6">Профиль</h1>
+    <div>
+      <PageHeader title="Профиль" subtitle="Ваши данные" />
+      <div className="p-4 pt-5">
+        {/* User info */}
+        <Card className="mb-4 py-0">
+          <CardContent className="p-0">
+            <div className="flex items-center gap-4 p-4">
+              {/* Avatar */}
+              <div className="relative shrink-0">
+                <div className="w-16 h-16 rounded-full bg-primary/10 overflow-hidden flex items-center justify-center">
+                  {avatarUrl ? (
+                    <Image
+                      src={avatarUrl}
+                      alt="Фото профиля"
+                      width={64}
+                      height={64}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-8 w-8 text-primary" />
+                  )}
+                </div>
+                <label
+                  className="absolute -bottom-0.5 -right-0.5 w-6 h-6 bg-primary rounded-full flex items-center justify-center cursor-pointer shadow-md hover:bg-primary/90 transition-colors"
+                  title="Изменить фото"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-3 w-3 text-white animate-spin" />
+                  ) : (
+                    <Camera className="h-3 w-3 text-white" />
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarChange}
+                    disabled={uploadingAvatar}
+                  />
+                </label>
+              </div>
 
-      {/* User info */}
-      <Card className="mb-4 py-0">
-        <CardContent className="p-0">
-          <div className="flex items-center gap-3 p-4">
-            <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
-              <User className="h-6 w-6 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold truncate">{user.name ?? "Клиент Белгосстрах"}</p>
-              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="divide-y divide-border">
-            <div className="flex items-center gap-3 px-4 py-3">
-              <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Электронная почта</p>
-                <p className="text-sm truncate">{user.email}</p>
+                <p className="font-semibold truncate">{user.name ?? "Клиент Белгосстрах"}</p>
+                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                {avatarError && (
+                  <p className="text-xs text-destructive mt-0.5">{avatarError}</p>
+                )}
               </div>
             </div>
 
-            {user.phone && (
+            <Separator />
+
+            <div className="divide-y divide-border">
               <div className="flex items-center gap-3 px-4 py-3">
-                <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
+                <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Телефон</p>
-                  <p className="text-sm truncate">{user.phone}</p>
+                  <p className="text-xs text-muted-foreground">Электронная почта</p>
+                  <p className="text-sm truncate">{user.email}</p>
                 </div>
               </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Actions */}
-      <Card className="mb-4 py-0">
-        <CardContent className="p-0">
-          <button
-            onClick={() => { setPinStep("current"); setPinError(""); }}
-            className="flex items-center gap-3 px-4 py-3.5 w-full hover:bg-muted/50 transition-colors"
-          >
-            <KeyRound className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm flex-1 text-left">Изменить PIN-код</span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </button>
-        </CardContent>
-      </Card>
+              {user.phone && (
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">Телефон</p>
+                    <p className="text-sm truncate">{user.phone}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* Logout */}
-      <Button
-        variant="destructive"
-        className="w-full"
-        onClick={handleLogout}
-        disabled={loggingOut}
-      >
-        {loggingOut ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <>
-            <LogOut className="h-4 w-4 mr-2" />
-            Выйти из аккаунта
-          </>
-        )}
-      </Button>
+        {/* Actions */}
+        <Card className="mb-4 py-0">
+          <CardContent className="p-0">
+            <button
+              onClick={() => {
+                setPinStep("current");
+                setPinError("");
+              }}
+              className="flex items-center gap-3 px-4 py-3.5 w-full hover:bg-muted/50 transition-colors"
+            >
+              <KeyRound className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm flex-1 text-left">Изменить PIN-код</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+          </CardContent>
+        </Card>
+
+        {/* Logout */}
+        <Button
+          variant="destructive"
+          className="w-full"
+          onClick={handleLogout}
+          disabled={loggingOut}
+        >
+          {loggingOut ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <>
+              <LogOut className="h-4 w-4 mr-2" />
+              Выйти из аккаунта
+            </>
+          )}
+        </Button>
+      </div>
     </div>
   );
 }

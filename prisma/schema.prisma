@@ -15,25 +15,41 @@ model User {
   pinSet    Boolean  @default(false)
   name      String?
   phone     String?
+  avatarUrl String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   policies  Policy[]
 }
 
 model Policy {
-  id          String       @id @default(cuid())
-  number      String       @unique
-  name        String
-  type        PolicyType
-  description String?
-  price       Decimal      @db.Decimal(10, 2)
-  currency    String       @default("BYN")
-  startDate   DateTime
-  endDate     DateTime
-  status      PolicyStatus @default(ACTIVE)
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt   DateTime     @default(now())
+  id              String       @id @default(cuid())
+  number          String       @unique
+  name            String
+  type            PolicyType
+  description     String?
+  price           Decimal      @db.Decimal(10, 2)
+  currency        String       @default("BYN")
+  startDate       DateTime
+  endDate         DateTime
+  status          PolicyStatus @default(ACTIVE)
+  applicationData Json?
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoice         Invoice?
+  createdAt       DateTime     @default(now())
+}
+
+model Invoice {
+  id        String        @id @default(cuid())
+  number    String        @unique
+  policyId  String        @unique
+  policy    Policy        @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  amount    Decimal       @db.Decimal(10, 2)
+  currency  String        @default("BYN")
+  status    InvoiceStatus @default(PENDING)
+  dueDate   DateTime
+  paidAt    DateTime?
+  createdAt DateTime      @default(now())
 }
 
 model Branch {
@@ -65,4 +81,10 @@ enum PolicyStatus {
   EXPIRED
   CANCELLED
   PENDING
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  CANCELLED
 }

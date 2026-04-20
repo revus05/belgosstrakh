@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CalendarDays, Banknote, Clock } from "lucide-react";
+import { CalendarDays, Banknote, Clock, CreditCard } from "lucide-react";
 
 export type PolicyData = {
   id: string;
@@ -14,6 +16,7 @@ export type PolicyData = {
   startDate: string;
   endDate: string;
   status: string;
+  invoiceId?: string | null;
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -30,7 +33,7 @@ const STATUS_LABELS: Record<string, string> = {
   ACTIVE: "Активен",
   EXPIRED: "Истёк",
   CANCELLED: "Отменён",
-  PENDING: "Ожидает",
+  PENDING: "Ожидает оплаты",
 };
 
 function daysLeft(isoDate: string): number {
@@ -58,15 +61,23 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
   const days = daysLeft(policy.endDate);
   const isExpiringSoon = policy.status === "ACTIVE" && days <= 30 && days > 0;
   const isExpired = policy.status === "EXPIRED" || days <= 0;
+  const isPending = policy.status === "PENDING";
 
   return (
     <Card
       className={cn(
         "overflow-hidden border transition-shadow hover:shadow-md",
         isExpiringSoon && "border-orange-400",
+        isPending && "border-primary/40",
         isExpired && "opacity-70",
       )}
     >
+      {isPending && (
+        <div className="bg-primary/8 px-4 py-2 flex items-center gap-2 border-b border-primary/20">
+          <Clock className="h-3.5 w-3.5 text-primary" />
+          <span className="text-xs font-medium text-primary">Ожидает оплаты</span>
+        </div>
+      )}
       {isExpiringSoon && (
         <div className="bg-orange-50 px-4 py-2 flex items-center gap-2 border-b border-orange-200">
           <Clock className="h-3.5 w-3.5 text-orange-500" />
@@ -86,11 +97,16 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
               variant={
                 policy.status === "ACTIVE"
                   ? "default"
-                  : policy.status === "EXPIRED"
-                    ? "secondary"
-                    : "outline"
+                  : policy.status === "PENDING"
+                    ? "outline"
+                    : policy.status === "EXPIRED"
+                      ? "secondary"
+                      : "outline"
               }
-              className="text-xs"
+              className={cn(
+                "text-xs",
+                isPending && "border-primary/50 text-primary",
+              )}
             >
               {STATUS_LABELS[policy.status] ?? policy.status}
             </Badge>
@@ -122,6 +138,17 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
             </span>
           </div>
         </div>
+
+        {isPending && policy.invoiceId && (
+          <div className="mt-3 pt-3 border-t border-border">
+            <Button asChild size="sm" className="w-full">
+              <Link href={`/invoices/${policy.invoiceId}`}>
+                <CreditCard className="h-4 w-4 mr-2" />
+                Перейти к оплате
+              </Link>
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

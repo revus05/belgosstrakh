@@ -33,7 +33,7 @@ export async function verifyJwt(token: string): Promise<JwtPayload | null> {
 export async function getUserById(userId: string) {
   return prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true, phone: true, pinSet: true },
+    select: { id: true, email: true, name: true, phone: true, pinSet: true, avatarUrl: true },
   });
 }
 

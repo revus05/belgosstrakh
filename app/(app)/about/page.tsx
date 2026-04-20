@@ -1,4 +1,5 @@
-import { Shield, Award, Users, Building2, Phone, Globe } from "lucide-react";
+import { Award, Users, Building2, Phone, Globe } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
@@ -12,16 +13,9 @@ const stats = [
 
 export default function AboutPage() {
   return (
-    <div className="p-4 pt-6">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center shadow">
-          <Shield className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold leading-tight">Белгосстрах</h1>
-          <p className="text-xs text-muted-foreground">Государственная страховая компания</p>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="О компании" subtitle="Государственная страховая компания" />
+      <div className="p-4 pt-5">
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 mb-6">
@@ -107,6 +101,7 @@ export default function AboutPage() {
             </p>
           </div>
         </section>
+      </div>
       </div>
     </div>
   );

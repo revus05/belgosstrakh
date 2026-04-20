@@ -4,7 +4,6 @@ import { getUserFromToken, verifyJwt } from "@/lib/auth";
 import { UserStore } from "@/components/user-store";
 import { BottomNav } from "@/components/bottom-nav";
 import { NotificationProvider } from "@/components/notification-provider";
-
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;

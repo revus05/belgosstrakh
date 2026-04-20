@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getUserFromToken } from "@/lib/auth";
 import { PolicyCard, type PolicyData } from "@/components/policy-card";
-import { FileX } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { FileX, Plus } from "lucide-react";
 
 export const metadata = { title: "Мои полисы — Белгосстрах" };
 
@@ -14,10 +17,10 @@ export default async function PoliciesPage() {
 
   const rawPolicies = await prisma.policy.findMany({
     where: { userId: user.id },
-    orderBy: { endDate: "asc" },
+    orderBy: { createdAt: "desc" },
+    include: { invoice: { select: { id: true } } },
   });
 
-  // Serialize Prisma types (Decimal → string, Date → ISO string)
   const policies: PolicyData[] = rawPolicies.map((p) => ({
     id: p.id,
     number: p.number,
@@ -29,30 +32,60 @@ export default async function PoliciesPage() {
     startDate: p.startDate.toISOString(),
     endDate: p.endDate.toISOString(),
     status: p.status,
+    invoiceId: p.invoice?.id ?? null,
   }));
 
-  return (
-    <div className="p-4 pt-6">
-      <h1 className="text-2xl font-bold text-foreground mb-1">Мои полисы</h1>
-      <p className="text-muted-foreground text-sm mb-5">
-        {policies.length > 0
-          ? `${policies.length} ${pluralPolicies(policies.length)}`
-          : "Нет полисов"}
-      </p>
+  const active = policies.filter((p) => p.status === "ACTIVE" || p.status === "PENDING");
+  const inactive = policies.filter((p) => p.status !== "ACTIVE" && p.status !== "PENDING");
 
-      {policies.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-muted-foreground">
-          <FileX className="h-12 w-12 opacity-30" />
-          <p className="text-sm">У вас нет страховых полисов</p>
-          <p className="text-xs">Обратитесь в ближайшее отделение Белгосстрах</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {policies.map((policy) => (
-            <PolicyCard key={policy.id} policy={policy} />
-          ))}
-        </div>
-      )}
+  return (
+    <div>
+      <PageHeader
+        title="Мои полисы"
+        subtitle={
+          policies.length > 0
+            ? `${policies.length} ${pluralPolicies(policies.length)}`
+            : "Нет полисов"
+        }
+      />
+
+      <div className="p-4 pt-4 space-y-3">
+        <Button asChild className="w-full" variant="default">
+          <Link href="/policies/new">
+            <Plus className="h-4 w-4 mr-2" />
+            Оформить полис
+          </Link>
+        </Button>
+
+        {policies.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-14 text-muted-foreground">
+            <FileX className="h-12 w-12 opacity-30" />
+            <p className="text-sm">У вас нет страховых полисов</p>
+            <p className="text-xs text-center">Нажмите «Оформить полис», чтобы подать заявку</p>
+          </div>
+        ) : (
+          <>
+            {active.length > 0 && (
+              <div className="space-y-3">
+                {active.map((policy) => (
+                  <PolicyCard key={policy.id} policy={policy} />
+                ))}
+              </div>
+            )}
+
+            {inactive.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-1">
+                  Архив
+                </p>
+                {inactive.map((policy) => (
+                  <PolicyCard key={policy.id} policy={policy} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
