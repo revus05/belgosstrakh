@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, ReactNode, useContext } from "react"
 
 export type UserData = {
   id: string;
@@ -18,7 +18,7 @@ export function UserStore({
   children,
 }: {
   user: UserData;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return <UserContext.Provider value={user}>{children}</UserContext.Provider>;
 }
