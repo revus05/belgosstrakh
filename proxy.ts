@@ -1,15 +1,20 @@
 /**
  * proxy.ts — Next.js 16 proxy (replaces middleware.ts)
  * Runs in Node.js runtime before every request.
- * Uses Web API (NextRequest / NextResponse).
+ * Single source of truth for all auth redirects.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyJwt } from "./lib/auth";
 
-const PROTECTED_PATHS = ["/policies", "/branches", "/about", "/profile"];
+const PROTECTED_PATHS = [
+  "/policies",
+  "/invoices",
+  "/branches",
+  "/about",
+  "/profile",
+  "/claims",
+];
 const AUTH_ONLY_PATHS = ["/login", "/register"];
-const SETUP_PIN_PATH = "/setup-pin";
-const SESSION_PIN_PATH = "/session-pin";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
@@ -18,7 +23,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||
-    pathname.startsWith("/favicon")
+    pathname.startsWith("/favicon") ||
+    pathname.startsWith("/logo") ||
+    pathname.startsWith("/icons")
   ) {
     return NextResponse.next();
   }
@@ -29,9 +36,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   const isAuthOnly = AUTH_ONLY_PATHS.some((p) => pathname.startsWith(p));
-  const isSetupPin = pathname.startsWith(SETUP_PIN_PATH);
-  const isSessionPin = pathname.startsWith(SESSION_PIN_PATH);
+  const isSetupPin = pathname.startsWith("/setup-pin");
+  const isSessionPin = pathname.startsWith("/session-pin");
 
+  // ── No valid JWT ──────────────────────────────────────────────────────────
   if (!payload) {
     if (isProtected || isSetupPin || isSessionPin) {
       return NextResponse.redirect(new URL("/login", request.url));
@@ -39,20 +47,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  // ── PIN not set up yet ────────────────────────────────────────────────────
   if (!payload.pinSet) {
     if (isProtected) return NextResponse.redirect(new URL("/setup-pin", request.url));
     if (isAuthOnly) return NextResponse.redirect(new URL("/setup-pin", request.url));
+    if (isSessionPin) return NextResponse.redirect(new URL("/setup-pin", request.url));
     return NextResponse.next(); // allow /setup-pin
   }
 
+  // ── PIN set but session not verified ─────────────────────────────────────
   if (!hasSession) {
-    // JWT valid + PIN configured, but session not verified
     if (isProtected) return NextResponse.redirect(new URL("/session-pin", request.url));
     if (isAuthOnly || isSetupPin) return NextResponse.redirect(new URL("/session-pin", request.url));
     return NextResponse.next(); // allow /session-pin
   }
 
-  // Fully authenticated with active session
+  // ── Fully authenticated ───────────────────────────────────────────────────
   if (isAuthOnly || isSetupPin || isSessionPin) {
     return NextResponse.redirect(new URL("/policies", request.url));
   }

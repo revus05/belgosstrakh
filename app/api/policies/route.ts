@@ -10,6 +10,21 @@ import {
   buildPolicyName,
 } from "@/lib/policy-pricing";
 
+export async function GET() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
+  const user = await getUserFromToken(token);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const policies = await prisma.policy.findMany({
+    where: { userId: user.id, status: { in: ["ACTIVE"] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, number: true, name: true, type: true },
+  });
+
+  return NextResponse.json(policies);
+}
+
 export async function POST(req: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;

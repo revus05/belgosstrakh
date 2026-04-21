@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, FileText, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,6 +81,37 @@ const STEP2_FIELDS: Record<string, FieldDef[]> = {
     { id: "occupationRisk", label: "Класс профессионального риска", type: "select", options: ["Низкий — офисная работа", "Средний — торговля, сфера услуг", "Высокий — производство, склад", "Особый — строительство, транспорт"], required: true },
     { id: "coverageAmount", label: "Страховая сумма", type: "select", options: ["5 000 BYN", "10 000 BYN", "25 000 BYN", "50 000 BYN"], required: true },
   ],
+};
+
+const RULES_PDFS: Record<string, { label: string; url: string }> = {
+  OSAGO: {
+    label: "Правила №72 — ГО владельцев автотранспортных средств",
+    url: "https://bgs.by/files/up/0000034/new72.pdf",
+  },
+  KASKO: {
+    label: "Правила №23 — страхование наземных транспортных средств",
+    url: "https://bgs.by/files/up/0000024/pravila230525.pdf",
+  },
+  LIFE: {
+    label: "Правила №8 — страхование от несчастных случаев и заболеваний",
+    url: "https://bgs.by/files/mp8.pdf",
+  },
+  MEDICAL: {
+    label: "Правила №1 — добровольное страхование медицинских расходов",
+    url: "https://bgs.by/files/up/0000082/Pravila_1_10022025.pdf",
+  },
+  PROPERTY: {
+    label: "Правила №32 — страхование имущества граждан",
+    url: "https://bgs.by/files/up/0000101/pravila320108.pdf",
+  },
+  TRAVEL: {
+    label: "Правила №14 — страхование туристов, выезжающих за рубеж",
+    url: "https://bgs.by/files/up/0001325/\u041f\u0440\u0430\u0432\u0438\u043b\u0430 14 \u0441 01.11.2025.pdf",
+  },
+  ACCIDENT: {
+    label: "Правила №8 — страхование от несчастных случаев и заболеваний",
+    url: "https://bgs.by/files/mp8.pdf",
+  },
 };
 
 const TYPE_DESCRIPTIONS: Record<string, string> = {
@@ -262,6 +293,27 @@ export default function NewPolicyPage() {
                   <p className="text-xs text-muted-foreground mt-0.5">за {periodLabel}</p>
                 </CardContent>
               </Card>
+            )}
+
+            {data.type && RULES_PDFS[data.type] && (
+              <div className="rounded-xl border border-border bg-muted/30 px-4 py-3.5 flex items-start gap-3">
+                <FileText className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium leading-snug">Правила страхования</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
+                    {RULES_PDFS[data.type].label}
+                  </p>
+                  <a
+                    href={RULES_PDFS[data.type].url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-primary hover:underline"
+                  >
+                    Открыть PDF
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
             )}
           </div>
         )}

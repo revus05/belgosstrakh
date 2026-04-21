@@ -1,9 +1,11 @@
+"use client";
+
+import { Banknote, CalendarDays, Clock, CreditCard } from "lucide-react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { CalendarDays, Banknote, Clock, CreditCard } from "lucide-react";
 
 export type PolicyData = {
   id: string;
@@ -63,10 +65,10 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
   const isExpired = policy.status === "EXPIRED" || days <= 0;
   const isPending = policy.status === "PENDING";
 
-  return (
+  const cardContent = (
     <Card
       className={cn(
-        "overflow-hidden border transition-shadow hover:shadow-md",
+        "overflow-hidden border transition-shadow hover:shadow-md py-0 gap-1",
         isExpiringSoon && "border-orange-400",
         isPending && "border-primary/40",
         isExpired && "opacity-70",
@@ -75,7 +77,9 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
       {isPending && (
         <div className="bg-primary/8 px-4 py-2 flex items-center gap-2 border-b border-primary/20">
           <Clock className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-medium text-primary">Ожидает оплаты</span>
+          <span className="text-xs font-medium text-primary">
+            Ожидает оплаты
+          </span>
         </div>
       )}
       {isExpiringSoon && (
@@ -89,8 +93,12 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h3 className="font-semibold text-base leading-tight">{policy.name}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">№ {policy.number}</p>
+            <h3 className="font-semibold text-base leading-tight">
+              {policy.name}
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              № {policy.number}
+            </p>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
             <Badge
@@ -117,7 +125,9 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
         </div>
 
         {policy.description && (
-          <p className="text-sm text-muted-foreground mb-3">{policy.description}</p>
+          <p className="text-sm text-muted-foreground mb-3">
+            {policy.description}
+          </p>
         )}
 
         <div className="flex items-center justify-between pt-3 border-t border-border">
@@ -138,18 +148,29 @@ export function PolicyCard({ policy }: { policy: PolicyData }) {
             </span>
           </div>
         </div>
-
-        {isPending && policy.invoiceId && (
-          <div className="mt-3 pt-3 border-t border-border">
-            <Button asChild size="sm" className="w-full">
-              <Link href={`/invoices/${policy.invoiceId}`}>
-                <CreditCard className="h-4 w-4 mr-2" />
-                Перейти к оплате
-              </Link>
-            </Button>
-          </div>
-        )}
       </CardContent>
     </Card>
+  );
+
+  if (isPending && policy.invoiceId) {
+    return (
+      <div className="space-y-2">
+        <Link href={`/policies/${policy.id}`} className="block">
+          {cardContent}
+        </Link>
+        <Button asChild size="sm" className="w-full">
+          <Link href={`/invoices/${policy.invoiceId}`}>
+            <CreditCard className="h-4 w-4 mr-2" />
+            Перейти к оплате
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Link href={`/policies/${policy.id}`} className="block">
+      {cardContent}
+    </Link>
   );
 }

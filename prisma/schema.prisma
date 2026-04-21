@@ -19,6 +19,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   policies  Policy[]
+  claims    Claim[]
 }
 
 model Policy {
@@ -36,6 +37,7 @@ model Policy {
   userId          String
   user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   invoice         Invoice?
+  claims          Claim[]
   createdAt       DateTime     @default(now())
 }
 
@@ -87,4 +89,28 @@ enum InvoiceStatus {
   PENDING
   PAID
   CANCELLED
+}
+
+model Claim {
+  id           String      @id @default(cuid())
+  number       String      @unique
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  policyId     String?
+  policy       Policy?     @relation(fields: [policyId], references: [id])
+  incidentType String
+  incidentDate DateTime
+  location     String?
+  description  String
+  phone        String?
+  status       ClaimStatus @default(PENDING)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+enum ClaimStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
 }

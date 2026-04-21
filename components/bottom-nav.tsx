@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shield, MapPin, Info, User } from "lucide-react";
+import { Shield, MapPin, Info, User, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/policies", icon: Shield, label: "Полисы" },
+  { href: "/claims", icon: ClipboardList, label: "Обращения" },
   { href: "/branches", icon: MapPin, label: "Отделения" },
   { href: "/about", icon: Info, label: "О нас" },
   { href: "/profile", icon: User, label: "Профиль" },

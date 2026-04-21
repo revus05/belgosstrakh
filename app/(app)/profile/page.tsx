@@ -3,13 +3,23 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { LogOut, Phone, Mail, User, KeyRound, ChevronRight, Loader2, Camera } from "lucide-react";
+import { LogOut, Phone, Mail, User, KeyRound, ChevronRight, Loader2, Camera, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useUser } from "@/components/user-store";
 import { PinInput } from "@/components/pin-input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 type ChangePinStep = "idle" | "current" | "new" | "confirm";
 
@@ -18,6 +28,35 @@ export default function ProfilePage() {
   const user = useUser();
   const [loggingOut, setLoggingOut] = useState(false);
   const [pinStep, setPinStep] = useState<ChangePinStep>("idle");
+
+  // Edit profile dialog
+  const [editOpen, setEditOpen] = useState(false);
+  const [editData, setEditData] = useState({ name: user.name ?? "", email: user.email });
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  const handleEditSave = async () => {
+    setEditLoading(true);
+    setEditError("");
+    try {
+      const res = await fetch("/api/profile/update", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editData),
+      });
+      if (!res.ok) {
+        const body = await res.json();
+        setEditError(body.error ?? "Ошибка при сохранении");
+        return;
+      }
+      setEditOpen(false);
+      router.refresh();
+    } catch {
+      setEditError("Сетевая ошибка. Попробуйте ещё раз.");
+    } finally {
+      setEditLoading(false);
+    }
+  };
   const [newPin, setNewPin] = useState("");
   const [pinError, setPinError] = useState("");
   const [pinLoading, setPinLoading] = useState(false);
@@ -230,6 +269,19 @@ export default function ProfilePage() {
           <CardContent className="p-0">
             <button
               onClick={() => {
+                setEditData({ name: user.name ?? "", email: user.email });
+                setEditError("");
+                setEditOpen(true);
+              }}
+              className="flex items-center gap-3 px-4 py-3.5 w-full hover:bg-muted/50 transition-colors"
+            >
+              <Pencil className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm flex-1 text-left">Редактировать профиль</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+            <Separator />
+            <button
+              onClick={() => {
                 setPinStep("current");
                 setPinError("");
               }}
@@ -241,6 +293,51 @@ export default function ProfilePage() {
             </button>
           </CardContent>
         </Card>
+
+        {/* Edit profile dialog */}
+        <Dialog open={editOpen} onOpenChange={(v) => { if (!editLoading) setEditOpen(v); }}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Редактировать профиль</DialogTitle>
+              <DialogDescription>Измените имя или адрес электронной почты</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-name">Имя</Label>
+                <Input
+                  id="edit-name"
+                  value={editData.name}
+                  onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                  placeholder="Иван Иванов"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-email">Электронная почта</Label>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={editData.email}
+                  onChange={(e) => setEditData({ ...editData, email: e.target.value })}
+                  placeholder="ivanov@example.com"
+                />
+              </div>
+              {editError && (
+                <p className="text-sm text-destructive bg-destructive/10 rounded px-3 py-2">
+                  {editError}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditOpen(false)} disabled={editLoading}>
+                Отмена
+              </Button>
+              <Button onClick={handleEditSave} disabled={editLoading}>
+                {editLoading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                Сохранить
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Logout */}
         <Button
